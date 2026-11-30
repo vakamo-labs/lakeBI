@@ -1,0 +1,35 @@
+# Models the compiler must refuse to query (fan-out, ambiguous joins, windows).
+version: "0.3.0.dev0"
+name: refusals
+datasets:
+  - name: a
+    source: r.main.a
+    fields:
+      - { name: id, expression: { sql: id } }
+      - { name: b_id, expression: { sql: b_id } }
+      - { name: c_id, expression: { sql: c_id } }
+      - { name: v, expression: { sql: v } }
+  - name: b
+    source: r.main.b
+    fields:
+      - { name: id, expression: { sql: id } }
+      - { name: c_id, expression: { sql: c_id } }
+      - { name: x, expression: { sql: x } }
+  - name: c
+    source: r.main.c
+    fields:
+      - { name: id, expression: { sql: id } }
+      - { name: name, expression: { sql: name } }
+  - name: d
+    source: r.main.d
+    fields:
+      - { name: y, expression: { sql: y } }
+relationships:
+  - { name: a_b, from: a, to: b, from_columns: [b_id], to_columns: [id] }
+  - { name: a_c, from: a, to: c, from_columns: [c_id], to_columns: [id] }
+  - { name: b_c, from: b, to: c, from_columns: [c_id], to_columns: [id] }
+metrics:
+  - { name: total, expression: { sql: SUM(a.v) } }
+  - { name: mixed, expression: { sql: SUM(b.x * d.y) } }
+  - { name: windowed, expression: { sql: SUM(a.v) OVER () } }
+  - { name: bare, expression: { sql: a.v + 1 } }

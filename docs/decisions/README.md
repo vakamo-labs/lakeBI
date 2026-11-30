@@ -30,3 +30,4 @@
 - [ADR-0028: LakeBI section in Ossie nonportable_extensions](0028-ossie-extension.md)
 - [ADR-0029: Stay on DuckDB 1.5.x for the MVP](0029-duckdb-1-5.md)
 - [ADR-0030: Distribute @lakebi/core as a GitHub dependency](0030-core-distribution.md)
+- [ADR-0031: Compiler semantics: grains, joins, report calculations](0031-compiler-semantics.md)

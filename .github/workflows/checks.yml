@@ -32,6 +32,12 @@ jobs:
           curl -sSL "https://github.com/rustwasm/wasm-bindgen/releases/download/${v}/wasm-bindgen-${v}-x86_64-unknown-linux-musl.tar.gz" | tar xz
           echo "$PWD/wasm-bindgen-${v}-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
 
+      - name: Install DuckDB CLI (golden compiler tests)
+        run: |
+          curl -sSL -o duckdb.zip https://github.com/duckdb/duckdb/releases/download/v1.5.4/duckdb_cli-linux-amd64.zip
+          mkdir -p "$HOME/.local/bin" && unzip -o -q duckdb.zip -d "$HOME/.local/bin" && rm duckdb.zip
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Check formatting
         run: just check-format
 
@@ -39,6 +45,8 @@ jobs:
         run: just check-lint
 
       - name: Rust tests
+        env:
+          LAKEBI_REQUIRE_DUCKDB: "1"
         run: just test-rust
 
       - name: Build @lakebi/core and run JS tests

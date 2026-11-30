@@ -71,8 +71,8 @@
     },
     "fieldRef": {
       "type": "string",
-      "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$",
-      "description": "Ossie field as 'dataset.field', or a SQL-view output column as 'view.column'."
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*(@(day|week|month|quarter|year))?$",
+      "description": "Ossie field as 'dataset.field', or a SQL-view output column as 'view.column'. A time field may carry a grain: 'orders.order_date@month'."
     },
     "metricRef": {
       "type": "string",
@@ -103,6 +103,54 @@
         }
       }
     },
+    "calcMeasure": {
+      "type": "object",
+      "description": "A metric or aggregate with a calculation or filter override on top (report-level; Ossie metrics stay window-free).",
+      "required": [
+        "of"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "of": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/metricRef"
+            },
+            {
+              "$ref": "#/$defs/aggregateRef"
+            }
+          ]
+        },
+        "calc": {
+          "enum": [
+            "percent_of_total",
+            "running_total",
+            "rank",
+            "previous_period",
+            "previous_year"
+          ],
+          "description": "percent_of_total: share of the total under the same filters; running_total: along the time (else first) dimension; rank: 1 = highest, within the other dimensions; previous_period / previous_year: value one grain (or one filtered period) / one year earlier."
+        },
+        "time": {
+          "$ref": "#/$defs/fieldRef",
+          "description": "Time field for previous_period / previous_year when the visual has no time axis."
+        },
+        "ignoreFilters": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          },
+          "description": "Evaluate without filters on these fields and without grouping by them."
+        }
+      },
+      "not": {
+        "required": [
+          "calc",
+          "ignoreFilters"
+        ]
+      }
+    },
     "measure": {
       "oneOf": [
         {
@@ -110,6 +158,9 @@
         },
         {
           "$ref": "#/$defs/aggregateRef"
+        },
+        {
+          "$ref": "#/$defs/calcMeasure"
         }
       ]
     },
