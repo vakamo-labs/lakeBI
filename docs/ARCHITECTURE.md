@@ -41,7 +41,7 @@ the Lakekeeper console (both open-source console and Plus). No standalone web ap
 ### 3. Later components
 - `lakebi-mcp` (phase 4): local stdio binary, native DuckDB, reuses `lakebi-core`.
 - Remote MCP service (phase 5), together with server-side execution.
-- Desktop app (phase 6): Tauri, native agent, deep-link handoff from web.
+- Desktop app (phase 6): Tauri, macOS and Windows, native agent, deep-link handoff from web.
 
 ## Storage in Lakekeeper (generic tables)
 
@@ -195,7 +195,7 @@ changed parts.
   native DuckDB, user's vended creds. The user's own agent (Claude Desktop, Claude
   Code, …) holds its own LLM key.
 - Phase 5: remote MCP service with server-side execution.
-- Phase 6: built-in agent in the desktop app (key in macOS Keychain or local model);
+- Phase 6: built-in agent in the desktop app (key in the OS keychain — macOS Keychain / Windows Credential Manager — or local model);
   web UI "Ask the agent" deep-links into the app (`lakebi://report/<uuid>`).
 - A web agent (agent service with server-side keys) can be added later if customers
   ask; nothing in the MVP blocks it.

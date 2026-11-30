@@ -7,6 +7,12 @@ Semantic models and reports are governed Lakekeeper objects stored next to the
 Iceberg tables they use. Queries run in the browser with DuckDB-WASM — there is
 no BI server to deploy, scale or patch.
 
+LakeBI runs in two places:
+
+- **In the browser**, inside the Lakekeeper console (open source and Lakekeeper Plus).
+- **As a native desktop app for macOS and Windows**, with a built-in AI agent and
+  native DuckDB — same models, same reports, same Lakekeeper permissions.
+
 > **Status: early development.** The foundation (validation core, schemas,
 > architecture decisions) is in place; the viewer and builder are not yet usable.
 > See the [roadmap](#roadmap).
@@ -21,7 +27,8 @@ no BI server to deploy, scale or patch.
   (incubating), data in [Apache Iceberg](https://iceberg.apache.org/), code under
   Apache 2.0. Nothing is locked into LakeBI.
 - **Agent-ready without handing over keys.** AI agents connect through MCP (bring
-  your own agent). LakeBI never puts LLM keys in the browser.
+  your own agent), or use the agent built into the desktop app, which keeps its key
+  in the OS keychain or uses a local model. LakeBI never puts LLM keys in the browser.
 
 ## How it works
 
@@ -31,6 +38,7 @@ no BI server to deploy, scale or patch.
 @lakebi/ui (Vue 3)            portal, viewer, report builder, model editor
         ↑
 Lakekeeper console            mounts LakeBI under /reports
+Desktop app (macOS, Windows)  Tauri shell around @lakebi/ui + native DuckDB + agent
 ```
 
 | Object | Stored as | Content |
@@ -96,7 +104,7 @@ For local work against the Lakekeeper console, link the package:
 | 3 | Builder: reports and Ossie models |
 | 4 | Local MCP server |
 | 5 | Governance at scale, server-side execution |
-| 6 | Desktop app with built-in agent |
+| 6 | Native desktop app for macOS and Windows, with built-in agent |
 
 See [docs/MVP.md](docs/MVP.md) for scope.
 

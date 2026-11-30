@@ -13,7 +13,7 @@ A phase is done when its acceptance criteria pass, not when it is complete.
 | **3** | **Builder: reports + models** |
 | 4 | `lakebi-mcp` local MCP server |
 | 5 | Governance at scale: LakeRunner, server-side execution, masking, remote MCP, multi-dialect output, "publish as Iceberg view" |
-| 6 | Desktop app (Tauri, macOS first), built-in agent, web → desktop deep link |
+| 6 | Desktop app (Tauri, macOS and Windows), built-in agent, web → desktop deep link |
 | 7 | Materialized reports (Iceberg tables, worker role) |
 
 ## Phase 0 deliverables
