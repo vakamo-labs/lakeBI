@@ -129,6 +129,9 @@ Limitation: LoQE uses vended STS credentials client-side until LakeRunner exists
 
 ## Semantic compiler
 - Own Rust compiler, DuckDB SQL output only. No dialect layer until phase 5.
+- Grains, joins and report calculations: [ADR-0031](decisions/0031-compiler-semantics.md).
+  Each aggregate runs at its base dataset's grain; facts with conformed dimensions are
+  aggregated separately and joined on the dimensions.
 - MVP patterns: aggregates, filtered measures, ratios, percent of total,
   filter-ignoring measures, time comparisons (marked time dimension, no generated
   calendar), running totals, rank/top N.

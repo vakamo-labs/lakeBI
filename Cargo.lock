@@ -362,7 +362,7 @@ dependencies = [
 
 [[package]]
 name = "lakebi-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "boon",
  "saphyr",
@@ -373,11 +373,12 @@ dependencies = [
 
 [[package]]
 name = "lakebi-wasm"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "lakebi-core",
  "serde",
  "serde-wasm-bindgen",
+ "serde_json",
  "wasm-bindgen",
 ]
 

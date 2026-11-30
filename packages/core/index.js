@@ -12,3 +12,7 @@ export function initCore(input) {
 export async function versions() { await initCore(); return raw.versions(); }
 export async function validateOssie(src) { await initCore(); return raw.validateOssie(src); }
 export async function validateReport(src) { await initCore(); return raw.validateReport(src); }
+export async function compileQuery(model, query, options) { await initCore(); return raw.compileQuery(model, query, options); }
+export async function compileViewQuery(name, sql, query, options) { await initCore(); return raw.compileViewQuery(name, sql, query, options); }
+export async function visualQuery(visual, extraFilters, model) { await initCore(); return raw.visualQuery(visual, extraFilters ?? null, model ?? null); }
+export async function expandView(sql, context) { await initCore(); return raw.expandView(sql, context); }

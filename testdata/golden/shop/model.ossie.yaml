@@ -1,0 +1,74 @@
+# Golden model for compiler tests: order lines (fact), orders, customers,
+# products, returns (second fact).
+version: "0.3.0.dev0"
+name: shop
+datasets:
+  - name: order_lines
+    source: shop.main.order_lines
+    primary_key: [order_id, line_no]
+    fields:
+      - { name: order_id, expression: { sql: order_id }, datatype: Integer }
+      - { name: line_no, expression: { sql: line_no }, datatype: Integer }
+      - { name: product_id, expression: { sql: product_id }, datatype: Integer }
+      - { name: quantity, expression: { sql: quantity }, datatype: Integer }
+      - { name: amount, expression: { sql: amount }, datatype: Decimal }
+    metrics:
+      - { name: revenue, expression: { sql: SUM(amount) }, datatype: Decimal }
+      - { name: units, expression: { sql: SUM(quantity) }, datatype: Integer }
+      - name: pro_revenue
+        expression: { sql: "SUM(amount) FILTER (WHERE product_id = 10)" }
+  - name: orders
+    source: shop.main.orders
+    primary_key: [order_id]
+    fields:
+      - { name: order_id, expression: { sql: order_id }, datatype: Integer }
+      - { name: customer_id, expression: { sql: customer_id }, datatype: Integer }
+      - { name: order_date, expression: { sql: order_date }, datatype: Date }
+      - { name: status, expression: { sql: status }, datatype: String }
+    metrics:
+      - { name: order_count, expression: { sql: COUNT(order_id) }, datatype: Integer }
+      - name: shipped_orders
+        expression: { sql: "COUNT(order_id) FILTER (WHERE status = 'shipped')" }
+  - name: customers
+    source: shop.main.customers
+    primary_key: [customer_id]
+    fields:
+      - { name: customer_id, expression: { sql: customer_id }, datatype: Integer }
+      - { name: name, expression: { sql: name }, datatype: String }
+      - { name: country, expression: { sql: country }, datatype: String }
+      - { name: segment, expression: { sql: segment }, datatype: String }
+      - name: label
+        expression: { sql: "name || ' (' || country || ')'" }
+        datatype: String
+    metrics:
+      - { name: customer_count, expression: { sql: COUNT(customer_id) }, datatype: Integer }
+  - name: products
+    source: shop.main.products
+    primary_key: [product_id]
+    fields:
+      - { name: product_id, expression: { sql: product_id }, datatype: Integer }
+      - { name: name, expression: { sql: name }, datatype: String }
+      - { name: category, expression: { sql: category }, datatype: String }
+  - name: returns
+    source: shop.main.returns
+    primary_key: [return_id]
+    fields:
+      - { name: return_id, expression: { sql: return_id }, datatype: Integer }
+      - { name: order_id, expression: { sql: order_id }, datatype: Integer }
+      - { name: return_date, expression: { sql: return_date }, datatype: Date }
+      - { name: amount, expression: { sql: amount }, datatype: Decimal }
+    metrics:
+      - { name: returned_amount, expression: { sql: SUM(amount) }, datatype: Decimal }
+relationships:
+  - { name: line_order, from: order_lines, to: orders, from_columns: [order_id], to_columns: [order_id] }
+  - { name: line_product, from: order_lines, to: products, from_columns: [product_id], to_columns: [product_id] }
+  - { name: order_customer, from: orders, to: customers, from_columns: [customer_id], to_columns: [customer_id] }
+  - { name: return_order, from: returns, to: orders, from_columns: [order_id], to_columns: [order_id] }
+metrics:
+  - { name: revenue, expression: { sql: AGG(order_lines.revenue) }, datatype: Decimal }
+  - name: avg_order_value
+    expression: { sql: AGG(order_lines.revenue) / AGG(orders.order_count) }
+  - name: return_rate
+    expression: { sql: AGG(returns.returned_amount) / AGG(order_lines.revenue) }
+  - name: revenue_per_customer
+    expression: { sql: SUM(order_lines.amount) / COUNT(DISTINCT orders.customer_id) }

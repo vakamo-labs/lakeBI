@@ -255,6 +255,7 @@ fn rules(r: &Value, spans: &Spans, out: &mut Vec<Diagnostic>) {
 fn measure(cx: &mut Cx, m: &Value, path: &str, kind: Kind, strict: bool) {
     match m {
         Value::Array(items) => for (i, it) in items.iter().enumerate() { measure(cx, it, &format!("{path}/{i}"), kind, strict) },
+        Value::Object(o) if o.contains_key("of") => measure(cx, &o["of"], &format!("{path}/of"), kind, true),
         Value::Object(o) if o.contains_key("agg") && kind == Kind::Model =>
             cx.err("report.aggregate_on_model", path.to_string(), "aggregates ({agg, column}) are for SQL-view sources; use an Ossie metric".into()),
         Value::String(name) if strict && kind == Kind::View =>

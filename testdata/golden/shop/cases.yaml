@@ -1,0 +1,295 @@
+# Golden compiler cases. Each query is compiled against model.ossie.yaml and run in
+# DuckDB next to an independently written reference query; results must match.
+# Reference queries name their columns d0.. (dimensions) and m0.. (measures).
+# Relative dates use today = 2024-07-15.
+today: "2024-07-15"
+cases:
+  - name: p1_aggregate_by_country
+    query:
+      dimensions: [customers.country]
+      measures: [revenue]
+    reference: |
+      SELECT c.country AS d0, SUM(l.amount) AS m0
+      FROM shop.main.order_lines l
+      LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+      LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      GROUP BY 1 ORDER BY 1 NULLS LAST
+
+  - name: p1_dataset_metric_own_grain
+    query:
+      dimensions: [customers.country]
+      measures: [orders.order_count]
+    reference: |
+      SELECT c.country AS d0, COUNT(o.order_id) AS m0
+      FROM shop.main.orders o LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      GROUP BY 1 ORDER BY 1 NULLS LAST
+
+  - name: p1_p3_multi_grain_ratio_by_year
+    query:
+      dimensions: [orders.order_date@year]
+      measures: [revenue, orders.order_count, avg_order_value]
+    reference: |
+      WITH r AS (
+        SELECT CAST(date_trunc('year', o.order_date) AS DATE) AS y, SUM(l.amount) AS rev
+        FROM shop.main.order_lines l LEFT JOIN shop.main.orders o ON l.order_id = o.order_id GROUP BY 1),
+      c AS (SELECT CAST(date_trunc('year', order_date) AS DATE) AS y, COUNT(order_id) AS n FROM shop.main.orders GROUP BY 1)
+      SELECT c.y AS d0, r.rev AS m0, c.n AS m1, r.rev / NULLIF(c.n, 0) AS m2
+      FROM c LEFT JOIN r ON r.y = c.y ORDER BY 1
+
+  - name: p2_filtered_measures_by_month
+    query:
+      dimensions: [orders.order_date@month]
+      measures: [orders.shipped_orders, order_lines.pro_revenue]
+      filters:
+        - { field: orders.order_date, op: between, values: ["2024-01-01", "2024-06-30"] }
+    reference: |
+      WITH a AS (
+        SELECT CAST(date_trunc('month', order_date) AS DATE) AS d, COUNT(order_id) FILTER (WHERE status = 'shipped') AS v
+        FROM shop.main.orders WHERE order_date BETWEEN DATE '2024-01-01' AND DATE '2024-06-30' GROUP BY 1),
+      b AS (
+        SELECT CAST(date_trunc('month', o.order_date) AS DATE) AS d, SUM(l.amount) FILTER (WHERE l.product_id = 10) AS v
+        FROM shop.main.order_lines l LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+        WHERE o.order_date BETWEEN DATE '2024-01-01' AND DATE '2024-06-30' GROUP BY 1)
+      SELECT COALESCE(a.d, b.d) AS d0, a.v AS m0, b.v AS m1
+      FROM a FULL JOIN b ON a.d = b.d ORDER BY 1
+
+  - name: p4_percent_of_total
+    query:
+      dimensions: [products.category]
+      measures: [revenue, { of: revenue, calc: percent_of_total }]
+    reference: |
+      SELECT p.category AS d0, SUM(l.amount) AS m0,
+             SUM(l.amount) / (SELECT SUM(amount) FROM shop.main.order_lines) AS m1
+      FROM shop.main.order_lines l LEFT JOIN shop.main.products p ON l.product_id = p.product_id
+      GROUP BY 1 ORDER BY 1
+
+  - name: p5_ignore_filters
+    query:
+      dimensions: [customers.country]
+      measures: [revenue, { of: revenue, ignoreFilters: [customers.country] }]
+      filters:
+        - { field: customers.country, op: in, values: [DE, FR] }
+    reference: |
+      SELECT c.country AS d0, SUM(l.amount) AS m0, (SELECT SUM(amount) FROM shop.main.order_lines) AS m1
+      FROM shop.main.order_lines l
+      LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+      LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      WHERE c.country IN ('DE', 'FR')
+      GROUP BY 1 ORDER BY 1
+
+  - name: p6_previous_year_by_month
+    query:
+      dimensions: [orders.order_date@month]
+      measures: [revenue, { of: revenue, calc: previous_year }]
+      filters:
+        - { field: orders.order_date, op: between, values: ["2024-01-01", "2024-12-31"] }
+    reference: |
+      WITH m AS (
+        SELECT CAST(date_trunc('month', o.order_date) AS DATE) AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l LEFT JOIN shop.main.orders o ON l.order_id = o.order_id GROUP BY 1)
+      SELECT cur.d AS d0, cur.v AS m0, prev.v AS m1
+      FROM m cur LEFT JOIN m prev ON prev.d = CAST(cur.d - INTERVAL 1 YEAR AS DATE)
+      WHERE cur.d BETWEEN DATE '2024-01-01' AND DATE '2024-12-31'
+      ORDER BY 1
+
+  - name: p6_previous_period_kpi
+    query:
+      measures: [revenue, { of: revenue, calc: previous_period }]
+      filters:
+        - { field: orders.order_date, op: relative, relative: { last: 6, unit: month } }
+    reference: |
+      SELECT
+        (SELECT SUM(l.amount) FROM shop.main.order_lines l JOIN shop.main.orders o ON l.order_id = o.order_id
+          WHERE o.order_date >= DATE '2024-02-01' AND o.order_date < DATE '2024-08-01') AS m0,
+        (SELECT SUM(l.amount) FROM shop.main.order_lines l JOIN shop.main.orders o ON l.order_id = o.order_id
+          WHERE o.order_date >= DATE '2023-08-01' AND o.order_date < DATE '2024-02-01') AS m1
+
+  - name: p7_running_total
+    query:
+      dimensions: [orders.order_date@month]
+      measures: [revenue, { of: revenue, calc: running_total }]
+    reference: |
+      WITH m AS (
+        SELECT CAST(date_trunc('month', o.order_date) AS DATE) AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l LEFT JOIN shop.main.orders o ON l.order_id = o.order_id GROUP BY 1)
+      SELECT d AS d0, v AS m0, SUM(v) OVER (ORDER BY d) AS m1 FROM m ORDER BY 1
+
+  - name: p8_rank
+    query:
+      dimensions: [customers.name]
+      measures: [revenue, { of: revenue, calc: rank }]
+    reference: |
+      WITH m AS (
+        SELECT c.name AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l
+        LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+        LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1)
+      SELECT d AS d0, v AS m0, RANK() OVER (ORDER BY v DESC) AS m1 FROM m ORDER BY 1 NULLS LAST
+
+  - name: p8_top_n
+    query:
+      dimensions: [customers.name]
+      measures: [revenue]
+      filters:
+        - { field: customers.name, topN: { n: 2, by: revenue } }
+      sort: [{ by: revenue, dir: desc }]
+    reference: |
+      SELECT c.name AS d0, SUM(l.amount) AS m0
+      FROM shop.main.order_lines l
+      LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+      LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      GROUP BY 1 ORDER BY 2 DESC LIMIT 2
+
+  - name: metric_filter_having
+    query:
+      dimensions: [customers.country]
+      measures: [revenue]
+      filters:
+        - { metric: revenue, op: ">", value: 500 }
+    reference: |
+      SELECT c.country AS d0, SUM(l.amount) AS m0
+      FROM shop.main.order_lines l
+      LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+      LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      GROUP BY 1 HAVING SUM(l.amount) > 500 ORDER BY 1
+
+  - name: slicer_values
+    query:
+      dimensions: [customers.country]
+      sort: [{ by: customers.country }]
+    reference: |
+      SELECT DISTINCT country AS d0 FROM shop.main.customers ORDER BY 1
+
+  - name: multi_base_keys_union
+    query:
+      dimensions: [customers.country]
+      measures: [customers.customer_count, revenue]
+    reference: |
+      WITH a AS (SELECT country AS d, COUNT(customer_id) AS v FROM shop.main.customers GROUP BY 1),
+      b AS (
+        SELECT c.country AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l
+        LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+        LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1)
+      SELECT COALESCE(a.d, b.d) AS d0, a.v AS m0, b.v AS m1
+      FROM a FULL JOIN b ON a.d IS NOT DISTINCT FROM b.d ORDER BY 1 NULLS LAST
+
+  - name: second_fact_ratio
+    query:
+      dimensions: [orders.order_date@year]
+      measures: [return_rate]
+    reference: |
+      WITH r AS (
+        SELECT CAST(date_trunc('year', o.order_date) AS DATE) AS d, SUM(rt.amount) AS v
+        FROM shop.main.returns rt LEFT JOIN shop.main.orders o ON rt.order_id = o.order_id GROUP BY 1),
+      l AS (
+        SELECT CAST(date_trunc('year', o.order_date) AS DATE) AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l LEFT JOIN shop.main.orders o ON l.order_id = o.order_id GROUP BY 1)
+      SELECT l.d AS d0, r.v / NULLIF(l.v, 0) AS m0 FROM l LEFT JOIN r ON r.d = l.d ORDER BY 1
+
+  - name: direct_aggregates_split_by_grain
+    query:
+      dimensions: [customers.country]
+      measures: [revenue_per_customer]
+    reference: |
+      WITH a AS (
+        SELECT c.country AS d, SUM(l.amount) AS v
+        FROM shop.main.order_lines l
+        LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+        LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1),
+      b AS (
+        SELECT c.country AS d, COUNT(DISTINCT o.customer_id) AS n
+        FROM shop.main.orders o LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1)
+      SELECT a.d AS d0, a.v / NULLIF(b.n, 0) AS m0 FROM a JOIN b ON a.d IS NOT DISTINCT FROM b.d ORDER BY 1 NULLS LAST
+
+  - name: any_filter_contains_starts_with
+    query:
+      dimensions: [products.name]
+      measures: [order_lines.units]
+      filters:
+        - field: products.name
+          any: [{ op: contains, value: PRO }, { op: starts_with, value: x }]
+    reference: |
+      SELECT p.name AS d0, SUM(l.quantity) AS m0
+      FROM shop.main.order_lines l LEFT JOIN shop.main.products p ON l.product_id = p.product_id
+      WHERE lower(p.name) LIKE '%pro%' OR lower(p.name) LIKE 'x%'
+      GROUP BY 1 ORDER BY 1
+
+  - name: field_expression_and_not_in_keeps_nulls
+    query:
+      dimensions: [customers.label]
+      measures: [orders.order_count]
+      filters:
+        - { field: customers.segment, op: not_in, values: [Business] }
+    reference: |
+      SELECT c.name || ' (' || c.country || ')' AS d0, COUNT(o.order_id) AS m0
+      FROM shop.main.orders o LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      WHERE c.segment IS NULL OR c.segment NOT IN ('Business')
+      GROUP BY 1 ORDER BY 1 NULLS LAST
+
+  - name: relative_year_to_date
+    query:
+      measures: [orders.order_count]
+      filters:
+        - { field: orders.order_date, op: relative, relative: { unit: year, toDate: true } }
+    reference: |
+      SELECT COUNT(*) AS m0 FROM shop.main.orders
+      WHERE order_date >= DATE '2024-01-01' AND order_date < DATE '2024-07-16'
+
+  - name: sql_view_source
+    view:
+      name: top
+      sql: |
+        SELECT c.country, l.amount
+        FROM shop.main.order_lines l
+        JOIN shop.main.orders o ON l.order_id = o.order_id
+        JOIN shop.main.customers c ON o.customer_id = c.customer_id
+    query:
+      dimensions: [top.country]
+      measures: [{ agg: sum, column: top.amount }, { of: { agg: sum, column: top.amount }, calc: percent_of_total }]
+    reference: |
+      SELECT c.country AS d0, SUM(l.amount) AS m0, SUM(l.amount) / SUM(SUM(l.amount)) OVER () AS m1
+      FROM shop.main.order_lines l
+      JOIN shop.main.orders o ON l.order_id = o.order_id
+      JOIN shop.main.customers c ON o.customer_id = c.customer_id
+      GROUP BY 1 ORDER BY 1
+
+refusals:
+  - { name: unknown_field, query: { dimensions: [customers.nope] }, code: compile.unknown_field }
+  - { name: unknown_metric, query: { measures: [nope] }, code: compile.unknown_metric }
+  - name: dimension_not_reachable
+    query: { dimensions: [products.category], measures: [customers.customer_count] }
+    code: compile.no_path
+  - { name: grain_on_non_time, query: { dimensions: ["customers.country@month"] }, code: compile.bad_grain }
+  - name: previous_period_without_time
+    query: { measures: [{ of: revenue, calc: previous_period }] }
+    code: compile.time_comparison
+  - name: previous_year_on_weeks
+    query: { dimensions: ["orders.order_date@week"], measures: [{ of: revenue, calc: previous_year }] }
+    code: compile.time_comparison
+  - name: running_total_without_dimension
+    query: { measures: [{ of: revenue, calc: running_total }] }
+    code: compile.unsupported
+  - name: bad_operator
+    query: { measures: [revenue], filters: [{ field: orders.status, op: like, value: x }] }
+    code: compile.bad_filter
+  - name: metric_on_sql_view
+    view: { name: top, sql: "SELECT 1 AS x" }
+    query: { measures: [revenue] }
+    code: compile.metric_on_view
+  - name: fan_out_metric
+    model: refusal.ossie.yaml
+    query: { measures: [mixed] }
+    code: compile.fan_out
+  - name: ambiguous_join_path
+    model: refusal.ossie.yaml
+    query: { dimensions: [c.name], measures: [total] }
+    code: compile.ambiguous_path
+  - name: window_in_metric
+    model: refusal.ossie.yaml
+    query: { measures: [windowed] }
+    code: compile.window_in_metric
+  - name: field_outside_aggregate
+    model: refusal.ossie.yaml
+    query: { measures: [bare] }
+    code: compile.unsupported
