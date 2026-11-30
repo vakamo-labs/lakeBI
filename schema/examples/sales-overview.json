@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "name": "Sales overview",
+  "description": "Global Retail demo: revenue by country with an HR side panel.",
+  "sources": [
+    { "id": "sales", "model": "0b5c3f0e-6d1a-4c7e-9a52-1f2e3d4c5b6a" },
+    { "id": "hr", "model": "7e8f9a0b-1c2d-4e3f-8a9b-0c1d2e3f4a5b" },
+    { "id": "top", "view": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d" }
+  ],
+  "links": [{ "a": "sales:customers.country", "b": "hr:employees.office_country" }],
+  "filters": [
+    { "source": "sales", "field": "orders.order_date", "op": "relative", "relative": { "last": 12, "unit": "month" } }
+  ],
+  "pages": [{
+    "id": "p1", "name": "Overview", "size": { "preset": "16:9", "w": 1280, "h": 720 },
+    "visuals": [
+      { "id": "title", "type": "text", "position": { "x": 16, "y": 8, "w": 600, "h": 40 }, "text": "# Sales overview" },
+      { "id": "kpi1", "type": "kpi", "source": "sales", "position": { "x": 16, "y": 56, "w": 300, "h": 120 },
+        "encoding": { "value": "revenue", "comparison": { "type": "year_over_year" } },
+        "format": { "title": "Revenue", "numberFormat": { "type": "currency", "currency": "EUR", "decimals": 0 } } },
+      { "id": "slc", "type": "slicer", "source": "sales", "position": { "x": 1000, "y": 56, "w": 264, "h": 300 },
+        "encoding": { "field": "customers.country", "mode": "list", "multi": true,
+                      "default": { "field": "customers.country", "op": "in", "values": ["DE", "FR"] } } },
+      { "id": "bar1", "type": "bar", "source": "sales", "position": { "x": 16, "y": 192, "w": 600, "h": 320 },
+        "encoding": { "category": "customers.country", "value": ["revenue"], "stack": "none" },
+        "sort": { "by": "revenue", "dir": "desc" }, "limit": 20,
+        "filters": [{ "field": "products.name", "any": [ { "op": "contains", "value": "Pro" }, { "op": "starts_with", "value": "X" } ] }],
+        "format": { "title": "Revenue by country", "legend": false } },
+      { "id": "map1", "type": "map", "source": "sales", "position": { "x": 632, "y": 192, "w": 352, "h": 320 },
+        "encoding": { "region": "customers.country", "value": "revenue", "layer": "world-countries" } },
+      { "id": "hc", "type": "bar", "source": "hr", "position": { "x": 16, "y": 528, "w": 600, "h": 176 },
+        "encoding": { "category": "employees.office_country", "value": ["headcount"] } },
+      { "id": "tbl", "type": "table", "source": "top", "position": { "x": 632, "y": 528, "w": 632, "h": 176 },
+        "encoding": { "columns": ["top_customers.name", { "agg": "sum", "column": "top_customers.revenue" }] },
+        "filters": [{ "metric": { "agg": "sum", "column": "top_customers.revenue" }, "op": ">", "value": 10000 }] }
+    ]
+  }]
+}

@@ -1,0 +1,1338 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vakamo-labs/lakeBI/schema/report.schema.json",
+  "title": "LakeBI report",
+  "description": "Report definition stored in Lakekeeper as a generic table with format 'lakebi-report'. Layout and semantic bindings only; never data. Queries are derived from visual encodings by lakebi-core. Draft for schemaVersion 1.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "name",
+    "sources",
+    "pages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free-form author notes (JSON has no comments)."
+    },
+    "locale": {
+      "$ref": "#/$defs/localeOverride"
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "links": {
+      "description": "Manual linked fields for cross-source filtering. Shared physical tables are linked automatically and need no entry.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    },
+    "filters": {
+      "description": "Report-level filters; apply to all pages. ANDed with page and visual filters.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/filter"
+      }
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/page"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$",
+      "description": "Local identifier, unique within its list."
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "fieldRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "Ossie field as 'dataset.field', or a SQL-view output column as 'view.column'."
+    },
+    "metricRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?$",
+      "description": "Ossie metric name (model- or dataset-scoped). For SQL-view sources: see aggregateRef."
+    },
+    "aggregateRef": {
+      "type": "object",
+      "description": "Simple aggregation over a SQL-view column (SQL sources only).",
+      "required": [
+        "agg",
+        "column"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "agg": {
+          "enum": [
+            "sum",
+            "count",
+            "count_distinct",
+            "avg",
+            "min",
+            "max"
+          ]
+        },
+        "column": {
+          "$ref": "#/$defs/fieldRef"
+        }
+      }
+    },
+    "measure": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/metricRef"
+        },
+        {
+          "$ref": "#/$defs/aggregateRef"
+        }
+      ]
+    },
+    "sourceFieldRef": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}:[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$",
+      "description": "'sourceId:dataset.field'."
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "model": {
+          "$ref": "#/$defs/uuid",
+          "description": "Generic table UUID, format 'ossie'."
+        },
+        "view": {
+          "$ref": "#/$defs/uuid",
+          "description": "Iceberg view UUID ('duckdb' representation), expanded by LakeBI."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "model"
+          ],
+          "not": {
+            "required": [
+              "view"
+            ]
+          }
+        },
+        {
+          "required": [
+            "view"
+          ],
+          "not": {
+            "required": [
+              "model"
+            ]
+          }
+        }
+      ]
+    },
+    "link": {
+      "type": "object",
+      "required": [
+        "a",
+        "b"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/sourceFieldRef"
+        },
+        "b": {
+          "$ref": "#/$defs/sourceFieldRef"
+        }
+      }
+    },
+    "scalar": {
+      "type": [
+        "string",
+        "number",
+        "boolean"
+      ]
+    },
+    "condition": {
+      "description": "One comparison on a field.",
+      "type": "object",
+      "required": [
+        "op"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/op"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "relative": {
+          "$ref": "#/$defs/relativeDate"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/conditionRules"
+        }
+      ]
+    },
+    "relativeDate": {
+      "type": "object",
+      "required": [
+        "unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "last": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "next": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit": {
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year"
+          ]
+        },
+        "includeCurrent": {
+          "type": "boolean",
+          "default": true
+        },
+        "toDate": {
+          "type": "boolean",
+          "description": "Period-to-date, e.g. unit 'year' + toDate = YTD."
+        }
+      }
+    },
+    "filter": {
+      "description": "Dimension filter, OR-within-field filter, metric (HAVING) filter, or top N. All filters at all levels are ANDed.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/fieldFilter"
+        },
+        {
+          "$ref": "#/$defs/anyFilter"
+        },
+        {
+          "$ref": "#/$defs/metricFilter"
+        },
+        {
+          "$ref": "#/$defs/topNFilter"
+        }
+      ]
+    },
+    "fieldFilter": {
+      "type": "object",
+      "required": [
+        "field",
+        "op"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "Required in multi-source reports at report/page level."
+        },
+        "field": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "op": {
+          "$ref": "#/$defs/op"
+        },
+        "value": {
+          "$ref": "#/$defs/scalar"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/scalar"
+          }
+        },
+        "relative": {
+          "$ref": "#/$defs/relativeDate"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/$defs/conditionRules"
+        }
+      ]
+    },
+    "anyFilter": {
+      "type": "object",
+      "required": [
+        "field",
+        "any"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "field": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "any": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        }
+      }
+    },
+    "metricFilter": {
+      "type": "object",
+      "required": [
+        "metric",
+        "op",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "metric": {
+          "$ref": "#/$defs/measure"
+        },
+        "op": {
+          "enum": [
+            "=",
+            "!=",
+            "<",
+            "<=",
+            ">",
+            ">="
+          ]
+        },
+        "value": {
+          "type": "number"
+        }
+      }
+    },
+    "topNFilter": {
+      "type": "object",
+      "required": [
+        "field",
+        "topN"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/id"
+        },
+        "field": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "topN": {
+          "type": "object",
+          "required": [
+            "n",
+            "by"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10000
+            },
+            "by": {
+              "$ref": "#/$defs/measure"
+            },
+            "bottom": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        }
+      }
+    },
+    "page": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "size",
+        "visuals"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string"
+        },
+        "size": {
+          "type": "object",
+          "required": [
+            "w",
+            "h"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "preset": {
+              "enum": [
+                "16:9",
+                "4:3",
+                "a4-portrait",
+                "custom"
+              ]
+            },
+            "w": {
+              "type": "integer",
+              "minimum": 320,
+              "maximum": 7680
+            },
+            "h": {
+              "type": "integer",
+              "minimum": 240,
+              "maximum": 7680
+            }
+          }
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "visuals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/visual"
+          }
+        }
+      }
+    },
+    "position": {
+      "description": "Absolute pixels on the page. lakebi-core validates bounds and minimum sizes.",
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 40
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 24
+        },
+        "z": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "numberFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "number",
+            "currency",
+            "percent",
+            "compact"
+          ]
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        }
+      }
+    },
+    "localeOverride": {
+      "description": "Fixed locale for number/date formatting. Default: browser locale via Intl.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "showTitle": {
+          "type": "boolean",
+          "default": true
+        },
+        "legend": {
+          "type": "boolean"
+        },
+        "dataLabels": {
+          "type": "boolean"
+        },
+        "numberFormat": {
+          "$ref": "#/$defs/numberFormat",
+          "description": "Overrides the model's field/metric format."
+        }
+      }
+    },
+    "sort": {
+      "type": "object",
+      "required": [
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/fieldRef"
+            },
+            {
+              "$ref": "#/$defs/measure"
+            }
+          ]
+        },
+        "dir": {
+          "enum": [
+            "asc",
+            "desc"
+          ],
+          "default": "asc"
+        }
+      }
+    },
+    "interactions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "crossFilter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Clicking this visual filters others."
+        },
+        "receiveFilters": {
+          "type": "boolean",
+          "default": true,
+          "description": "This visual reacts to other visuals and slicers."
+        },
+        "drillDown": {
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "visualBase": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "position"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/id",
+          "description": "Required for all types except 'text'."
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filter"
+          }
+        },
+        "sort": {
+          "$ref": "#/$defs/sort"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "format": {
+          "$ref": "#/$defs/format"
+        },
+        "interactions": {
+          "$ref": "#/$defs/interactions"
+        },
+        "encoding": {
+          "type": "object"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "visual": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/visualBase"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "type": {
+              "const": "bar"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_bar"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "line"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_xy"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "area"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_area"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "combo"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_combo"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "pie"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_pie"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "scatter"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_scatter"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "kpi"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_kpi"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "table"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_table"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "matrix"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_matrix"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "treemap"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_treemap"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "heatmap"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_heatmap"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "map"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_map"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "slicer"
+            },
+            "encoding": {
+              "$ref": "#/$defs/enc_slicer"
+            }
+          },
+          "required": [
+            "source",
+            "encoding"
+          ]
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "text"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "not": {
+            "required": [
+              "encoding"
+            ]
+          }
+        }
+      ]
+    },
+    "measures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/measure"
+      }
+    },
+    "enc_bar": {
+      "type": "object",
+      "required": [
+        "category",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "value": {
+          "$ref": "#/$defs/measures"
+        },
+        "series": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "stack": {
+          "enum": [
+            "none",
+            "stacked",
+            "percent"
+          ],
+          "default": "none"
+        },
+        "orientation": {
+          "enum": [
+            "vertical",
+            "horizontal"
+          ],
+          "default": "vertical"
+        }
+      }
+    },
+    "enc_xy": {
+      "type": "object",
+      "required": [
+        "x",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "value": {
+          "$ref": "#/$defs/measures"
+        },
+        "series": {
+          "$ref": "#/$defs/fieldRef"
+        }
+      }
+    },
+    "enc_area": {
+      "type": "object",
+      "required": [
+        "x",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "value": {
+          "$ref": "#/$defs/measures"
+        },
+        "series": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "stack": {
+          "enum": [
+            "none",
+            "stacked",
+            "percent"
+          ],
+          "default": "none"
+        }
+      }
+    },
+    "enc_combo": {
+      "type": "object",
+      "required": [
+        "x",
+        "bars",
+        "lines"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "bars": {
+          "$ref": "#/$defs/measures"
+        },
+        "lines": {
+          "$ref": "#/$defs/measures"
+        },
+        "secondaryAxis": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "enc_pie": {
+      "type": "object",
+      "required": [
+        "category",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "value": {
+          "$ref": "#/$defs/measure"
+        },
+        "donut": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "enc_scatter": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "detail"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/measure"
+        },
+        "y": {
+          "$ref": "#/$defs/measure"
+        },
+        "detail": {
+          "$ref": "#/$defs/fieldRef",
+          "description": "One point per value."
+        },
+        "color": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "size": {
+          "$ref": "#/$defs/measure"
+        }
+      }
+    },
+    "timeComparison": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "previous_period",
+            "year_over_year"
+          ]
+        },
+        "time": {
+          "$ref": "#/$defs/fieldRef",
+          "description": "Time dimension; default: the model's is_time field."
+        }
+      }
+    },
+    "enc_kpi": {
+      "type": "object",
+      "required": [
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/measure"
+        },
+        "comparison": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/measure"
+            },
+            {
+              "$ref": "#/$defs/timeComparison"
+            }
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/measure"
+        }
+      }
+    },
+    "enc_table": {
+      "type": "object",
+      "required": [
+        "columns"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/fieldRef"
+              },
+              {
+                "$ref": "#/$defs/measure"
+              }
+            ]
+          }
+        },
+        "totals": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "enc_matrix": {
+      "type": "object",
+      "required": [
+        "rows",
+        "values"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          }
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          }
+        },
+        "values": {
+          "$ref": "#/$defs/measures"
+        },
+        "subtotals": {
+          "type": "boolean",
+          "default": true
+        },
+        "expandedLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        }
+      }
+    },
+    "enc_treemap": {
+      "type": "object",
+      "required": [
+        "group",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/fieldRef"
+          }
+        },
+        "value": {
+          "$ref": "#/$defs/measure"
+        }
+      }
+    },
+    "enc_heatmap": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "y": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "value": {
+          "$ref": "#/$defs/measure"
+        }
+      }
+    },
+    "enc_map": {
+      "type": "object",
+      "required": [
+        "region",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "region": {
+          "$ref": "#/$defs/fieldRef",
+          "description": "Matched to the layer via the model's LakeBI 'geo' extension unless 'layer' is set."
+        },
+        "value": {
+          "$ref": "#/$defs/measure"
+        },
+        "layer": {
+          "oneOf": [
+            {
+              "enum": [
+                "world-countries",
+                "us-states",
+                "eu-nuts-0",
+                "eu-nuts-1",
+                "eu-nuts-2"
+              ]
+            },
+            {
+              "type": "object",
+              "required": [
+                "geo"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "geo": {
+                  "$ref": "#/$defs/uuid",
+                  "description": "Generic table UUID, format 'lakebi-geo'."
+                },
+                "match": {
+                  "type": "string",
+                  "description": "GeoJSON property matched against region values."
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "enc_slicer": {
+      "type": "object",
+      "required": [
+        "field",
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/fieldRef"
+        },
+        "mode": {
+          "enum": [
+            "list",
+            "dropdown",
+            "date_range"
+          ]
+        },
+        "multi": {
+          "type": "boolean",
+          "default": true
+        },
+        "default": {
+          "description": "Author's saved selection. Viewer selections reset on open.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fieldFilter"
+            },
+            {
+              "$ref": "#/$defs/anyFilter"
+            }
+          ]
+        }
+      }
+    },
+    "conditionRules": {
+      "description": "op-specific required value/values/relative.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "in",
+                  "not_in"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "values"
+            ],
+            "properties": {
+              "values": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "between"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "values"
+            ],
+            "properties": {
+              "values": {
+                "minItems": 2,
+                "maxItems": 2
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "=",
+                  "!=",
+                  "<",
+                  "<=",
+                  ">",
+                  ">=",
+                  "contains",
+                  "starts_with"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "relative"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "relative"
+            ]
+          }
+        }
+      ]
+    },
+    "op": {
+      "enum": [
+        "in",
+        "not_in",
+        "=",
+        "!=",
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "between",
+        "is_null",
+        "is_not_null",
+        "contains",
+        "starts_with",
+        "relative"
+      ]
+    }
+  }
+}
