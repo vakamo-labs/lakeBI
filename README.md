@@ -49,6 +49,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and the
 | [`crates/lakebi-core`](crates/lakebi-core) | Rust core: YAML with source positions, Ossie and report validation |
 | [`crates/lakebi-wasm`](crates/lakebi-wasm) | `wasm-bindgen` wrapper |
 | [`packages/core`](packages/core) | `@lakebi/core` npm package (built from `lakebi-wasm`) |
+| [`packages/ui`](packages/ui) | `@lakebi/ui`: report viewer (Vue 3 + Vuetify + ECharts), mounted by the Lakekeeper consoles |
 | [`schema/`](schema) | Report JSON Schema; vendored Ossie spec and schema |
 | [`testdata/`](testdata) | Upstream Ossie examples and compliance models |
 | [`spikes/`](spikes) | Phase 0 feasibility spikes with results |
@@ -75,12 +76,15 @@ const ok = !diagnostics.some((d) => d.severity === 'error');
 ## Development
 
 Requirements: Rust (version pinned in `rust-toolchain.toml`), Node 24,
-[`just`](https://github.com/casey/just).
+[`just`](https://github.com/casey/just), and the DuckDB CLI for the golden compiler
+tests. Run `npm install` once at the repo root (npm workspaces).
 
 ```sh
 just install-tools   # wasm-bindgen CLI matching Cargo.lock
 just test            # Rust tests, wasm build, JS tests
 just reviewable      # format, lint, test, build — run before opening a PR
+just dev-ui          # viewer on DuckDB-WASM with demo data: http://localhost:5199
+just e2e-ui          # viewer end-to-end tests (Playwright)
 ```
 
 For local work against the Lakekeeper console, link the package:

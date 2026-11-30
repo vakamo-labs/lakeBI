@@ -126,6 +126,18 @@ cases:
         LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1)
       SELECT d AS d0, v AS m0, RANK() OVER (ORDER BY v DESC) AS m1 FROM m ORDER BY 1 NULLS LAST
 
+  - name: p8_rank_over_all_rows_with_two_dimensions
+    query:
+      dimensions: [customers.country, customers.name]
+      measures: [{ of: revenue, calc: rank }]
+    reference: |
+      WITH m AS (
+        SELECT c.country AS a, c.name AS b, SUM(l.amount) AS v
+        FROM shop.main.order_lines l
+        LEFT JOIN shop.main.orders o ON l.order_id = o.order_id
+        LEFT JOIN shop.main.customers c ON o.customer_id = c.customer_id GROUP BY 1, 2)
+      SELECT a AS d0, b AS d1, RANK() OVER (ORDER BY v DESC) AS m0 FROM m ORDER BY 1 NULLS LAST, 2 NULLS LAST
+
   - name: p8_top_n
     query:
       dimensions: [customers.name]

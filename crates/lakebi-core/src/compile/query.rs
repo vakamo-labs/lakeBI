@@ -68,7 +68,7 @@ pub enum Calc {
     PercentOfTotal,
     /// Running sum along the time dimension (else the first dimension).
     RunningTotal,
-    /// Rank by value, highest = 1, within each combination of the other dimensions.
+    /// Rank by value over all rows, highest = 1.
     Rank,
     /// Value one grain earlier (or one filtered period earlier on a KPI).
     PreviousPeriod,

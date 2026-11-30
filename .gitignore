@@ -30,3 +30,5 @@ packages/core/dist/
 test-results/
 playwright-report/
 dist-release/
+packages/ui/dist/
+packages/ui/test-results/

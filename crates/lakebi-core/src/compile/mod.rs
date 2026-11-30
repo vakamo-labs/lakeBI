@@ -458,8 +458,9 @@ impl<'a, 'm> Planner<'a, 'm> {
                     } else {
                         0
                     };
+                    // Running totals restart per series; ranks run over all rows.
                     let part: Vec<String> = (0..dims.len())
-                        .filter(|&d| d != along)
+                        .filter(|&d| d != along && c == Calc::RunningTotal)
                         .map(|d| format!("j.d{d}"))
                         .collect();
                     let part = if part.is_empty() {

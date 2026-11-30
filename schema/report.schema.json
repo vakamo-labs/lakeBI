@@ -129,7 +129,7 @@
             "previous_period",
             "previous_year"
           ],
-          "description": "percent_of_total: share of the total under the same filters; running_total: along the time (else first) dimension; rank: 1 = highest, within the other dimensions; previous_period / previous_year: value one grain (or one filtered period) / one year earlier."
+          "description": "percent_of_total: share of the total under the same filters; running_total: along the time (else first) dimension; rank: 1 = highest, over all rows; previous_period / previous_year: value one grain (or one filtered period) / one year earlier."
         },
         "time": {
           "$ref": "#/$defs/fieldRef",
