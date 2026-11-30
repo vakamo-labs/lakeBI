@@ -38,7 +38,7 @@ base) and is refused otherwise. Two fact tables are never joined row by row.
   (not defined for weeks). Filters on the comparison time field shift with it.
 - `running_total`: running sum of the aggregated values along the time dimension
   (else the first), restarting for each value of the other dimensions.
-- `rank`: 1 = highest, within each combination of the other dimensions.
+- `rank`: 1 = highest, over all result rows.
 - `ignoreFilters: [fields]`: evaluate without filters on those fields and without
   grouping by them ("share of all countries").
 A calculation and `ignoreFilters` cannot be combined yet.

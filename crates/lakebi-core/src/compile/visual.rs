@@ -158,7 +158,7 @@ pub fn visual_query(
     filters.extend(extra.iter().cloned());
 
     let mut sort = Vec::new();
-    if let Some(s) = visual.get("sort") {
+    if let Some(s) = visual.get("sort").filter(|s| !s.is_null()) {
         sort.push(
             serde_json::from_value::<Sort>(s.clone()).map_err(|e| {
                 CompileError::new("bad_sort", format!("visual `{}`: {e}", id(visual)))

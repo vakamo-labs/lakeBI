@@ -28,8 +28,21 @@ build:
 test-js: build
     cd packages/core && npm test
 
-test: test-rust test-js
+# @lakebi/ui: typecheck, unit tests, library build
+test-ui: build
+    cd packages/ui && npm run typecheck && npm test && npm run build
+
+# viewer end-to-end tests (dev harness on DuckDB-WASM, Chromium)
+e2e-ui: build
+    cd packages/ui && npx playwright test
+
+# dev harness: the viewer on DuckDB-WASM with the golden shop data (http://localhost:5199)
+dev-ui: build
+    cd packages/ui && npm run dev
+
+test: test-rust test-js test-ui
 
 # npm tarball for the GitHub release (ADR-0030)
 pack: build
     mkdir -p dist-release && cd packages/core && npm pack --pack-destination ../../dist-release
+    cd packages/ui && npm run build && npm pack --pack-destination ../../dist-release

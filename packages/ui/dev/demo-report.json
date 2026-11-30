@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "name": "Shop overview",
+  "description": "Dev harness report on the golden shop model.",
+  "locale": "en-US",
+  "sources": [{ "id": "shop", "model": "00000000-0000-4000-8000-000000000001" }],
+  "pages": [
+    {
+      "id": "overview",
+      "name": "Overview",
+      "size": { "preset": "16:9", "w": 1280, "h": 720 },
+      "visuals": [
+        { "id": "title", "type": "text", "position": { "x": 16, "y": 4, "w": 700, "h": 56 }, "text": "# Shop overview\nGolden test data · relative dates as of 2024-07-15" },
+        { "id": "kpi_rev", "type": "kpi", "source": "shop", "position": { "x": 16, "y": 64, "w": 300, "h": 120 },
+          "encoding": { "value": "revenue", "comparison": { "type": "year_over_year" } },
+          "filters": [{ "field": "orders.order_date", "op": "relative", "relative": { "unit": "year", "toDate": true } }],
+          "format": { "title": "Revenue YTD", "numberFormat": { "type": "currency", "currency": "EUR", "decimals": 0 } } },
+        { "id": "kpi_orders", "type": "kpi", "source": "shop", "position": { "x": 332, "y": 64, "w": 300, "h": 120 },
+          "encoding": { "value": "orders.order_count", "comparison": { "type": "previous_period" } },
+          "filters": [{ "field": "orders.order_date", "op": "relative", "relative": { "last": 6, "unit": "month" } }],
+          "format": { "title": "Orders, last 6 months" } },
+        { "id": "kpi_aov", "type": "kpi", "source": "shop", "position": { "x": 648, "y": 64, "w": 300, "h": 120 },
+          "encoding": { "value": "avg_order_value" },
+          "format": { "title": "Average order value", "numberFormat": { "type": "currency", "currency": "EUR" } } },
+        { "id": "slicer_country", "type": "slicer", "source": "shop", "position": { "x": 964, "y": 64, "w": 300, "h": 120 },
+          "encoding": { "field": "customers.country", "mode": "dropdown", "multi": true },
+          "format": { "title": "Country" } },
+        { "id": "bar_country", "type": "bar", "source": "shop", "position": { "x": 16, "y": 200, "w": 400, "h": 250 },
+          "encoding": { "category": "customers.country", "value": ["revenue"] },
+          "sort": { "by": "revenue", "dir": "desc" },
+          "format": { "title": "Revenue by country", "legend": false, "numberFormat": { "type": "currency", "currency": "EUR", "decimals": 0 } } },
+        { "id": "line_month", "type": "line", "source": "shop", "position": { "x": 432, "y": 200, "w": 520, "h": 250 },
+          "encoding": { "x": "orders.order_date@month", "value": ["revenue", { "of": "revenue", "calc": "previous_year" }] },
+          "filters": [{ "field": "orders.order_date", "op": "between", "values": ["2024-01-01", "2024-12-31"] }],
+          "format": { "title": "Revenue by month vs last year", "numberFormat": { "type": "currency", "currency": "EUR", "decimals": 0 } } },
+        { "id": "pie_cat", "type": "pie", "source": "shop", "position": { "x": 968, "y": 200, "w": 296, "h": 250 },
+          "encoding": { "category": "products.category", "value": "revenue", "donut": true },
+          "format": { "title": "Revenue share by category" } },
+        { "id": "tbl_cust", "type": "table", "source": "shop", "position": { "x": 16, "y": 466, "w": 620, "h": 238 },
+          "encoding": { "columns": ["customers.name", "customers.country", "orders.order_count", "revenue", { "of": "revenue", "calc": "percent_of_total" }, { "of": "revenue", "calc": "rank" }], "totals": true },
+          "sort": { "by": "revenue", "dir": "desc" },
+          "format": { "title": "Customers" } },
+        { "id": "combo_month", "type": "combo", "source": "shop", "position": { "x": 652, "y": 466, "w": 612, "h": 238 },
+          "encoding": { "x": "orders.order_date@month", "bars": ["revenue"], "lines": [{ "of": "revenue", "calc": "running_total" }], "secondaryAxis": true },
+          "format": { "title": "Revenue and running total", "numberFormat": { "type": "compact" } } }
+      ]
+    },
+    {
+      "id": "details",
+      "name": "Details",
+      "size": { "preset": "16:9", "w": 1280, "h": 720 },
+      "visuals": [
+        { "id": "matrix", "type": "matrix", "source": "shop", "position": { "x": 16, "y": 16, "w": 620, "h": 340 },
+          "encoding": { "rows": ["customers.country", "customers.name"], "columns": ["orders.order_date@year"], "values": ["revenue"], "expandedLevel": 1 },
+          "format": { "title": "Revenue by country, customer and year", "numberFormat": { "type": "number", "decimals": 0 } } },
+        { "id": "treemap", "type": "treemap", "source": "shop", "position": { "x": 652, "y": 16, "w": 612, "h": 340 },
+          "encoding": { "group": ["products.category", "products.name"], "value": "order_lines.units" },
+          "format": { "title": "Units by category and product" } },
+        { "id": "heatmap", "type": "heatmap", "source": "shop", "position": { "x": 16, "y": 372, "w": 620, "h": 332 },
+          "encoding": { "x": "orders.order_date@quarter", "y": "customers.country", "value": "orders.order_count" },
+          "format": { "title": "Orders by quarter and country", "dataLabels": true } },
+        { "id": "scatter", "type": "scatter", "source": "shop", "position": { "x": 652, "y": 372, "w": 612, "h": 332 },
+          "encoding": { "x": "orders.order_count", "y": "revenue", "detail": "customers.name", "color": "customers.segment", "size": "order_lines.units" },
+          "format": { "title": "Customers: orders vs revenue" } }
+      ]
+    }
+  ]
+}

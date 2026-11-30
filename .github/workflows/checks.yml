@@ -49,8 +49,27 @@ jobs:
           LAKEBI_REQUIRE_DUCKDB: "1"
         run: just test-rust
 
+      - name: Install npm workspaces
+        run: npm ci
+
       - name: Build @lakebi/core and run JS tests
         run: just test-js
+
+      - name: "@lakebi/ui: typecheck, unit tests, build"
+        run: just test-ui
+
+      - name: Viewer end-to-end tests
+        run: |
+          (cd packages/ui && npx playwright install --with-deps chromium)
+          just e2e-ui
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: packages/ui/test-results/
+          if-no-files-found: ignore
 
       - name: Report wasm size
         run: |

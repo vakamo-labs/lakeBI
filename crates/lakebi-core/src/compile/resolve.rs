@@ -222,13 +222,13 @@ impl<'m> Model<'m> {
             match e {
                 Expr::Identifier(i) if !is_keyword(i) => {
                     cols.push(i.value.clone());
-                    *e = Expr::CompoundIdentifier(vec![qident(ds), i.clone()]);
+                    *e = Expr::CompoundIdentifier(vec![qident(ds), qident(&i.value)]);
                 }
                 Expr::CompoundIdentifier(parts)
                     if parts.len() == 2 && parts[0].value.eq_ignore_ascii_case("source") =>
                 {
                     cols.push(parts[1].value.clone());
-                    *e = Expr::CompoundIdentifier(vec![qident(ds), parts[1].clone()]);
+                    *e = Expr::CompoundIdentifier(vec![qident(ds), qident(&parts[1].value)]);
                 }
                 Expr::CompoundIdentifier(parts) => {
                     err = Some(CompileError::new(
@@ -307,7 +307,7 @@ impl<'m> Model<'m> {
                         if p.len() == 2 && p[0].value.eq_ignore_ascii_case("source") =>
                     {
                         cols.push(p[1].value.clone());
-                        *e = Expr::CompoundIdentifier(vec![qident(ds), p[1].clone()]);
+                        *e = Expr::CompoundIdentifier(vec![qident(ds), qident(&p[1].value)]);
                     }
                     Expr::CompoundIdentifier(p) => {
                         return Err(CompileError::new(

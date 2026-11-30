@@ -1,0 +1,48 @@
+{
+  "name": "@lakebi/ui",
+  "version": "0.1.0",
+  "description": "LakeBI UI: report viewer, builder and model editor (Vue 3 + Vuetify)",
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "https://github.com/vakamo-labs/lakeBI.git", "directory": "packages/ui" },
+  "type": "module",
+  "main": "./dist/lakebi-ui.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/types/index.d.ts", "import": "./dist/lakebi-ui.js" },
+    "./style.css": "./dist/lakebi-ui.css"
+  },
+  "files": ["dist/"],
+  "sideEffects": ["*.css"],
+  "scripts": {
+    "dev": "vite --config vite.dev.config.ts",
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "peerDependencies": {
+    "@lakebi/core": "*",
+    "vue": "^3.5.22",
+    "vuetify": "^3.10.8"
+  },
+  "dependencies": {
+    "dompurify": "^3.5.0",
+    "echarts": "^6.1.0",
+    "marked": "^18.4.0",
+    "vue-echarts": "^8.3.2"
+  },
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.33.1-dev64.0",
+    "@lakebi/core": "*",
+    "@mdi/font": "^7.4.47",
+    "@playwright/test": "^1.65.1",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.8",
+    "vite-plugin-vuetify": "^2.1.1",
+    "vitest": "^4.1.9",
+    "vue": "^3.5.22",
+    "vue-tsc": "^3.2.7",
+    "vuetify": "^3.10.8"
+  }
+}
