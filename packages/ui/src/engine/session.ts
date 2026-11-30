@@ -10,7 +10,7 @@ import {
   type SemanticQuery,
 } from '@lakebi/core';
 import type { Page, Report, Visual } from './report';
-import { AccessDenied, type ExecutionBackend, type SourceResolver, type SourceState, type VisualState } from './types';
+import { isAccessDenied, type ExecutionBackend, type SourceResolver, type SourceState, type VisualState } from './types';
 
 export interface SessionOptions {
   /** YYYY-MM-DD for relative dates (tests); default CURRENT_DATE. */
@@ -59,7 +59,7 @@ export class ReportSession {
       }
       this.sources.set(id, { id, kind: 'view', status: 'ready', viewName: v.name, sql: ex.ok.sql });
     } catch (e) {
-      const denied = e instanceof AccessDenied;
+      const denied = isAccessDenied(e);
       this.sources.set(id, { id, kind, status: denied ? 'denied' : 'error', message: (e as Error).message });
     }
   }
@@ -164,7 +164,7 @@ export class ReportSession {
       const res = await this.backend.run(compiled.ok.sql, signal);
       return { status: 'ready', columns: compiled.ok.columns, rows: res.rows, wells: vq.ok.wells, compiled: compiled.ok };
     } catch (e) {
-      if (e instanceof AccessDenied) return { status: 'denied', message: e.message };
+      if (isAccessDenied(e)) return { status: 'denied', message: (e as Error).message };
       return { status: 'error', message: (e as Error).message };
     }
   }

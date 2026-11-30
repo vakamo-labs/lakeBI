@@ -35,6 +35,11 @@ export interface SourceResolver {
   isView?(path: string[]): Promise<boolean>;
 }
 
+/** True for `AccessDenied` from any copy of this package or a host (matched by name). */
+export function isAccessDenied(e: unknown): boolean {
+  return e instanceof AccessDenied || (e as Error | null)?.name === 'AccessDenied';
+}
+
 export class AccessDenied extends Error {
   constructor(message = 'You do not have access to this source') {
     super(message);
