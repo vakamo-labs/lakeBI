@@ -1,0 +1,50 @@
+name: Checks
+
+on:
+  push:
+    branches: [main, "main-*"]
+  pull_request:
+    branches: [main, "main-*"]
+  merge_group:
+
+jobs:
+  checks:
+    runs-on: ${{ vars.RUNS_ON__AMD_S || 'ubuntu-24.04' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+
+      - uses: extractions/setup-just@v3
+
+      - name: Install wasm-bindgen CLI (version from Cargo.lock)
+        run: |
+          v=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/"/,"",$3); print $3}' Cargo.lock)
+          curl -sSL "https://github.com/rustwasm/wasm-bindgen/releases/download/${v}/wasm-bindgen-${v}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          echo "$PWD/wasm-bindgen-${v}-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        run: just check-format
+
+      - name: Clippy
+        run: just check-lint
+
+      - name: Rust tests
+        run: just test-rust
+
+      - name: Build @lakebi/core and run JS tests
+        run: just test-js
+
+      - name: Report wasm size
+        run: |
+          f=packages/core/dist/lakebi_core_bg.wasm
+          echo "### @lakebi/core wasm: $(wc -c < $f) B, $(gzip -c $f | wc -c) B gzipped" >> "$GITHUB_STEP_SUMMARY"

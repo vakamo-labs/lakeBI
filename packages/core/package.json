@@ -1,0 +1,30 @@
+{
+  "name": "@lakebi/core",
+  "version": "0.0.0",
+  "description": "LakeBI core (Rust \u2192 wasm): Ossie and report validation, compiler",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vakamo-labs/lakeBI.git",
+    "directory": "packages/core"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "dist/"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "../../scripts/build-core.sh",
+    "test": "node --test test/*.test.js"
+  }
+}

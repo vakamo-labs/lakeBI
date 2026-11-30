@@ -1,0 +1,79 @@
+name: 🚀 Release
+
+on:
+  push:
+    branches:
+      - main
+      - main-*
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Opens/updates the release PR; creates the (draft) GitHub release when it is merged.
+  release_please:
+    name: Release Please
+    runs-on: ${{ vars.RUNS_ON__AMD_XS || 'ubuntu-24.04' }}
+    if: ${{ vars.RELEASE_PLEASE_ACTIVATED != '' }}
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      tag_name: ${{ steps.release.outputs['tag_name'] }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please/release-please-config.json
+          manifest-file: release-please/.release-please-manifest.json
+          target-branch: ${{ vars.RELEASE_PLEASE_TARGET_BRANCH || 'main' }}
+
+  # Builds the npm tarball(s) that consumers install from the release (ADR-0030).
+  build:
+    name: Build
+    needs: release_please
+    if: ${{ needs.release_please.outputs.releases_created == 'true' }}
+    runs-on: ${{ vars.RUNS_ON__AMD_S || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Set up Rust (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: extractions/setup-just@v3
+      - name: Install wasm-bindgen CLI (version from Cargo.lock)
+        run: |
+          v=$(awk '/^name = "wasm-bindgen"$/{getline; gsub(/"/,"",$3); print $3}' Cargo.lock)
+          curl -sSL "https://github.com/rustwasm/wasm-bindgen/releases/download/${v}/wasm-bindgen-${v}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          echo "$PWD/wasm-bindgen-${v}-x86_64-unknown-linux-musl" >> "$GITHUB_PATH"
+      - name: Test and pack
+        run: |
+          just test
+          just pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: dist-release/*.tgz
+          if-no-files-found: error
+
+  publish:
+    name: Publish Release
+    needs: [release_please, build]
+    runs-on: ${{ vars.RUNS_ON__AMD_XS || 'ubuntu-24.04' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - name: Attach tarballs and publish
+        uses: softprops/action-gh-release@v3
+        with:
+          files: release/*.tgz
+          tag_name: ${{ needs.release_please.outputs.tag_name }}
+          draft: false

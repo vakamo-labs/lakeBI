@@ -1,0 +1,17 @@
+{
+ "files": 3,
+ "rows": 300000,
+ "bytes": 992698,
+ "column_bytes": {
+  "1": 894186,
+  "2": 2759,
+  "3": 88531,
+  "4": 3191
+ },
+ "field_ids": {
+  "order_id": 1,
+  "country": 2,
+  "net_amount": 3,
+  "note": 4
+ }
+}

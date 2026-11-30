@@ -1,0 +1,49 @@
+# Sales semantic model — owned by finance analytics
+# Do not rename datasets without telling the dashboard owners.
+version: "0.3.0.dev0"
+name: sales
+description: >
+  Orders and customers for the EU shop. Grain: one row per order line.
+
+datasets:
+  - name: orders # fact table
+    source: lake.sales.orders
+    primary_key: [order_id, line_no]
+    dimensions:
+      - name: order_date
+        is_time: true
+        expression:
+          sql: order_ts::date # truncated in the compiler
+      - name: ship_country
+        expression: {sql: ship_country}
+        ai_context: "ISO-3166 alpha-2, uppercase"
+    metrics:
+      # Revenue excludes tax and shipping
+      - name: orders
+        expression:
+          sql: COUNT(DISTINCT order_id)
+      - name: revenue
+        expression:
+          sql: SUM(net_amount) - SUM(refund_amount)
+        ai_context: |-
+          Revenue is net of tax and shipping.
+          Refunds are subtracted on refund date.
+      - name: avg_order_value
+        expression:
+          sql: revenue / orders
+        ai_context: Net revenue per distinct order.
+
+  - name: customers
+    source: lake.sales.customers
+    primary_key: [customer_id]
+    dimensions:
+      - name: tier
+        expression:
+          sql: loyalty_tier
+
+relationships:
+  - name: orders_customers
+    from: orders
+    to: customers
+    from_columns: [customer_id]
+    to_columns: [customer_id]
