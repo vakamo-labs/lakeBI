@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/vakamo-labs/lakeBI/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+### Features
+
+* semantic compiler (Ossie model + query → DuckDB SQL) ([#5](https://github.com/vakamo-labs/lakeBI/issues/5)) ([43408d2](https://github.com/vakamo-labs/lakeBI/commit/43408d2cc30c7965656a841da070c899470bf675))
+
 ## 0.1.0 (2026-11-30)
 
 
