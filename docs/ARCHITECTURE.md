@@ -20,6 +20,8 @@ Rule: `console-components` never depends on `@lakebi/ui` ([ADR-0014](decisions/0
 ### 1. `lakebi-core` (Rust crate)
 One crate, compiled to native and `wasm32-unknown-unknown` (CI builds wasm32 on
 every commit). No direct fs/network/threads.
+Why Rust: one implementation for the browser, MCP server, desktop app and CI
+([ADR-0032](decisions/0032-rust-core.md)).
 - Ossie 0.3.0.dev0 parsing and validation.
 - Expression parsing with `sqlparser-rs` (`expression.sql` = OSSIE_SQL_2026; `ANSI_SQL` dialect entries).
 - Semantic compiler: metrics × dimensions × filters → DuckDB SQL (patterns 1–8).
