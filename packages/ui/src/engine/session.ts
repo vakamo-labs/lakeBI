@@ -148,7 +148,7 @@ export class ReportSession {
   }
 
   /** Compile and run one visual. */
-  async runVisual(page: Page, visual: Visual, signal?: AbortSignal): Promise<VisualState> {
+  async runVisual(page: Page, visual: Visual, signal?: AbortSignal, meta?: { totals?: boolean }): Promise<VisualState> {
     if (!visual.source) return { status: 'idle' };
     const src = this.sources.get(visual.source);
     if (!src) return { status: 'error', message: `source \`${visual.source}\` is not loaded` };
@@ -161,7 +161,8 @@ export class ReportSession {
     const compiled = await this.compile(visual.source, vq.ok.query);
     if (compiled.error) return { status: 'error', message: compiled.error.message, code: compiled.error.code };
     try {
-      const res = await this.backend.run(compiled.ok.sql, signal);
+      const label = (visual.format?.title || `${visual.type} ${visual.id}`) + (meta?.totals ? ' (totals)' : '');
+      const res = await this.backend.run(compiled.ok.sql, signal, { label });
       return { status: 'ready', columns: compiled.ok.columns, rows: res.rows, wells: vq.ok.wells, compiled: compiled.ok };
     } catch (e) {
       if (isAccessDenied(e)) return { status: 'denied', message: (e as Error).message };
@@ -184,7 +185,7 @@ export class ReportSession {
       );
     }
     const { sort: _s, limit: _l, ...rest } = visual;
-    return this.runVisual(page, { ...rest, encoding: enc }, signal);
+    return this.runVisual(page, { ...rest, encoding: enc }, signal, { totals: true });
   }
 
   private isField(sourceId: string, ref: string): boolean {

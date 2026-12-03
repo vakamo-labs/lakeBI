@@ -271,7 +271,22 @@ function heatmap(cx: Ctx): ChartSpec {
 }
 
 /** ECharts spec for chart visuals; `null` for types rendered without ECharts. */
+/** Wells each chart type cannot draw without. */
+const NEEDS: Partial<Record<Visual['type'], string[]>> = {
+  bar: ['category', 'value'],
+  line: ['x', 'value'],
+  area: ['x', 'value'],
+  combo: ['x'],
+  pie: ['category', 'value'],
+  scatter: ['detail', 'x', 'y'],
+  treemap: ['group', 'value'],
+  heatmap: ['x', 'y', 'value'],
+};
+
 export function chartSpec(v: Visual, d: ChartData, locale?: string): ChartSpec | null {
+  // A result computed for another shape (e.g. right after a type switch) is not drawn.
+  const have = new Set(d.wells.filter((w) => d.columns.some((c) => c.name === w.column)).map((w) => w.well));
+  if ((NEEDS[v.type] ?? []).some((w) => !have.has(w))) return null;
   const cx: Ctx = { v, d, locale };
   switch (v.type) {
     case 'bar':

@@ -7,9 +7,17 @@ export interface QueryResult {
   rows: unknown[][];
 }
 
+/** What a query is for. Hosts may record it (the console keeps it in LoQE's history). */
+export interface QueryMeta {
+  /** The visual, measure, preview… that ran it. */
+  label?: string;
+  /** Plumbing (schema lookups) a host should not record. */
+  internal?: boolean;
+}
+
 /** Runs SQL. MVP implementation: LoQE (DuckDB-WASM) in the console. */
 export interface ExecutionBackend {
-  run(sql: string, signal?: AbortSignal): Promise<QueryResult>;
+  run(sql: string, signal?: AbortSignal, meta?: QueryMeta): Promise<QueryResult>;
 }
 
 /** A model source as the host loaded it. */

@@ -79,10 +79,10 @@ fn located_errors() {
     // schema: unknown property points at the key
     let src = "version: \"0.3.0.dev0\"\nname: m\ndatasets:\n  - name: a\n    source: t\n    colour: red\n";
     assert_eq!(codes(src), vec![("ossie.schema".into(), Some(6))]);
-    // schema: wrong version
+    // wrong version: one dedicated message at the version line
     assert_eq!(
-        codes("version: \"0.1\"\nname: m\ndatasets:\n  - {name: a, source: t}\n")[0],
-        ("ossie.schema".into(), Some(1))
+        codes("version: \"0.1\"\nname: m\ndatasets:\n  - {name: a, source: t}\n"),
+        vec![("ossie.version".into(), Some(1))]
     );
     // semantic: duplicate field/metric name, unknown pk, bad relationship, bad expression
     let src = r#"version: "0.3.0.dev0"

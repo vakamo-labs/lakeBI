@@ -3,16 +3,27 @@
   "version": "0.1.0",
   "description": "LakeBI UI: report viewer, builder and model editor (Vue 3 + Vuetify)",
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "https://github.com/vakamo-labs/lakeBI.git", "directory": "packages/ui" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vakamo-labs/lakeBI.git",
+    "directory": "packages/ui"
+  },
   "type": "module",
   "main": "./dist/lakebi-ui.js",
   "types": "./dist/types/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/types/index.d.ts", "import": "./dist/lakebi-ui.js" },
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/lakebi-ui.js"
+    },
     "./style.css": "./dist/lakebi-ui.css"
   },
-  "files": ["dist/"],
-  "sideEffects": ["*.css"],
+  "files": [
+    "dist/"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "dev": "vite --config vite.dev.config.ts",
     "build": "vite build && vue-tsc -p tsconfig.build.json",
@@ -26,10 +37,23 @@
     "vuetify": "^3.10.8"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-yaml": "^6.1.3",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/search": "^6.7.3",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "@xyflow/vue": "^2.0.3",
+    "codemirror": "^6.0.2",
     "dompurify": "^3.5.0",
     "echarts": "^6.1.0",
     "marked": "^18.4.0",
-    "vue-echarts": "^8.3.2"
+    "vue-echarts": "^8.3.2",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@duckdb/duckdb-wasm": "1.33.1-dev64.0",

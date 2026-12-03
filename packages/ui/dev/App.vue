@@ -41,7 +41,18 @@ onMounted(async () => {
     await initCore();
     const r = await validateReport(JSON.stringify(report));
     if (r.diagnostics.length) throw new Error('demo report invalid: ' + r.diagnostics.map((d) => `${d.path}: ${d.message}`).join('; '));
-    backend.value = await createDuckDbBackend(dataSql);
+    const real = await createDuckDbBackend(dataSql);
+    // ?cors=1 fails every table read the way LoQE words a bucket without CORS.
+    backend.value = new URLSearchParams(location.search).get('cors') === '1'
+      ? Object.assign(Object.create(real), {
+          log: real.log,
+          async run() {
+            throw new Error(
+              'Could not access the table’s data files in object storage. The browser request was blocked — usually either the storage bucket is missing a CORS configuration that allows browser access, or the vended storage credentials expired and a stale cached catalog response is being reused. Configure CORS on the bucket; if CORS is already set, reload the page to obtain freshly vended storage credentials.\n\nDuckDB reported:\nIO Error: Full download failed for s3://warehouse/sales/orders/metadata/00001-abc.metadata.json (might be a CORS issue)',
+            );
+          },
+        })
+      : real;
     (window as unknown as { lakebiLog: string[] }).lakebiLog = (backend.value as unknown as { log: string[] }).log;
     ready.value = true;
   } catch (e) {

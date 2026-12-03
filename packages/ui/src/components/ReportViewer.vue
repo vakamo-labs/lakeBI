@@ -10,6 +10,7 @@
       </v-chip>
       <v-btn size="small" variant="text" prepend-icon="mdi-refresh" :loading="busy" @click="runPage">Refresh</v-btn>
     </div>
+    <PageProblem v-if="problem" :error="problem" />
     <div ref="scroller" class="lb-viewer__scroll">
       <div v-if="page" class="lb-viewer__stage" :style="{ height: page.size.h * scale + 'px' }">
         <div class="lb-page" :style="{ width: page.size.w + 'px', height: page.size.h + 'px', transform: `scale(${scale})` }">
@@ -24,6 +25,7 @@
             :ignored="ignored[v.id]"
             :locale="locale"
             :show-sql="showSql"
+            :covered="!!problem && states[v.id]?.status === 'error'"
             @select="(f, val) => onSelect(v, f, val)"
             @slicer="(f) => onSlicer(v, f)"
           />
@@ -42,6 +44,8 @@ import type { Page, Report, Visual } from '../engine/report';
 import { ReportSession } from '../engine/session';
 import type { ExecutionBackend, SourceResolver, VisualState } from '../engine/types';
 import VisualFrame from './VisualFrame.vue';
+import PageProblem from './PageProblem.vue';
+import { sharedError } from '../engine/errors';
 
 const props = defineProps<{
   report: Report;
@@ -65,6 +69,8 @@ const page = computed<Page | undefined>(() => props.report.pages.find((p) => p.i
 const locale = computed(() => props.report.locale);
 const crossFilter = computed(() => (tick.value, session.crossFilter));
 const busy = ref(false);
+/** A failure most visuals share (storage blocked, no access…), said once. */
+const problem = computed(() => sharedError((page.value?.visuals ?? []).map((v) => states[v.id] ?? { status: 'idle' })));
 
 // Fit-to-width: the page scales to the container width.
 const scroller = ref<HTMLElement>();
@@ -72,7 +78,11 @@ const width = ref(0);
 const scale = computed(() => (page.value && width.value ? width.value / page.value.size.w : 1));
 let ro: ResizeObserver | undefined;
 onMounted(() => {
-  ro = new ResizeObserver(([e]) => (width.value = e.contentRect.width));
+  // Ignore sub-pixel jitter; with the gutter reserved, a scrollbar no longer changes the width.
+  ro = new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (Math.abs(w - width.value) > 1) width.value = w;
+  });
   if (scroller.value) ro.observe(scroller.value);
 });
 onBeforeUnmount(() => ro?.disconnect());
@@ -155,6 +165,7 @@ watch(pageId, () => {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   overflow-x: hidden;
 }
 .lb-viewer__stage {

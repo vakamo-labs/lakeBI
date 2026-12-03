@@ -1,5 +1,8 @@
 <template>
-  <v-chart class="lb-chart" :option="spec?.option ?? {}" autoresize @click="onClick" />
+  <!-- The chart is absolutely placed: it can never size its own container, so autoresize cannot feed back. -->
+  <div style="position: relative; width: 100%; height: 100%; min-height: 0; overflow: hidden">
+    <v-chart class="lb-chart" style="position: absolute; inset: 0" :option="spec?.option ?? {}" autoresize @click="onClick" />
+  </div>
 </template>
 
 <script setup lang="ts">

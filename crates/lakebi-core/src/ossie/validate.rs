@@ -8,6 +8,33 @@ use std::sync::OnceLock;
 
 const SCHEMA: &str = include_str!("../../../../schema/ossie/0.3.0.dev0/ossie-schema.json");
 
+/// Ossie versions LakeBI reads (ADR-0007). Others are refused with one clear
+/// message instead of a cascade of schema errors from a different shape.
+pub const SUPPORTED_VERSIONS: &[&str] = &["0.3.0.dev0"];
+
+/// `None` when the document's `version` is one LakeBI reads.
+fn version_problem(value: &Value) -> Option<String> {
+    let want = SUPPORTED_VERSIONS.join(", ");
+    match value.get("version") {
+        None | Some(Value::Null) => Some(format!(
+            "this file has no `version`; LakeBI reads Ossie {want}. Add `version: \"{}\"` if the model is written for it.",
+            SUPPORTED_VERSIONS[0]
+        )),
+        Some(Value::String(v)) if SUPPORTED_VERSIONS.contains(&v.as_str()) => None,
+        Some(v) => {
+            let v = v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string());
+            let older = v.starts_with("0.1") || v.starts_with("0.2");
+            Some(if older {
+                format!(
+                    "Ossie {v} is not supported: LakeBI reads {want}. Versions 0.1 (used by dbt) and 0.2 have a different shape (e.g. expressions); convert the model to {want} first."
+                )
+            } else {
+                format!("Ossie {v} is not supported: LakeBI reads {want}.")
+            })
+        }
+    }
+}
+
 fn validator() -> &'static crate::schema::Schema {
     static V: OnceLock<crate::schema::Schema> = OnceLock::new();
     V.get_or_init(|| {
@@ -47,6 +74,14 @@ pub fn validate(src: &str) -> Validation {
             }
         }
     };
+    if let Some(msg) = version_problem(&value) {
+        return Validation {
+            model: None,
+            diagnostics: vec![
+                Diagnostic::error("ossie.version", "/version", msg).at(spans.find("/version"))
+            ],
+        };
+    }
     let mut diags: Vec<Diagnostic> = validator()
         .errors(&value)
         .into_iter()
@@ -302,5 +337,39 @@ fn lakebi_ext(cx: &mut Ctx, exts: &[Extension], base: &str, allowed: &[&str]) {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod version_tests {
+    use super::*;
+    fn code(src: &str) -> Vec<String> {
+        validate(src)
+            .diagnostics
+            .into_iter()
+            .map(|d| format!("{}: {}", d.code, d.message))
+            .collect()
+    }
+    #[test]
+    fn refuses_other_versions_with_one_message() {
+        let d = code("version: \"0.1.0\"\nname: m\ndatasets: []\n");
+        assert_eq!(d.len(), 1);
+        assert!(
+            d[0].starts_with("ossie.version: Ossie 0.1.0 is not supported"),
+            "{d:?}"
+        );
+        assert!(d[0].contains("dbt"));
+        let d = code("name: m\ndatasets: []\n");
+        assert!(
+            d[0].starts_with("ossie.version: this file has no `version`"),
+            "{d:?}"
+        );
+        let d = code("version: 0.4.0\nname: m\n");
+        assert_eq!(
+            d,
+            vec![
+                "ossie.version: Ossie 0.4.0 is not supported: LakeBI reads 0.3.0.dev0.".to_string()
+            ]
+        );
     }
 }

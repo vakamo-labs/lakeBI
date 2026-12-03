@@ -31,3 +31,4 @@
 - [ADR-0029: Stay on DuckDB 1.5.x for the MVP](0029-duckdb-1-5.md)
 - [ADR-0030: Distribute @lakebi/core as a GitHub dependency](0030-core-distribution.md)
 - [ADR-0031: Compiler semantics: grains, joins, report calculations](0031-compiler-semantics.md)
+- [ADR-0032: The core is Rust, the UI is Vue](0032-rust-core.md)
